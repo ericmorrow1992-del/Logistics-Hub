@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CourierPro Logistics Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: shipments
+    description: Shipment management
+  - name: tracking
+    description: Public tracking
+  - name: users
+    description: User management
+  - name: admin
+    description: Admin operations
+  - name: agents
+    description: Delivery agent operations
+  - name: pricing
+    description: Pricing and zones
+  - name: notifications
+    description: Notification management
+  - name: payments
+    description: Payment operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +41,806 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current auth state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetCurrentAuthUserResponse"
+
+  /login:
+    get:
+      tags: [auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to OIDC
+
+  /callback:
+    get:
+      tags: [auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect after login
+
+  /logout:
+    get:
+      tags: [auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and logout
+      responses:
+        "302":
+          description: Redirect to logout
+
+  /mobile-auth/token-exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExchangeMobileAuthorizationCodeBody"
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExchangeMobileAuthorizationCodeResponse"
+
+  /mobile-auth/logout:
+    post:
+      tags: [auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      responses:
+        "200":
+          description: Logout processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutMobileSessionResponse"
+
+  /users/profile:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+    put:
+      operationId: updateUserProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserProfileBody"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/addresses:
+    get:
+      operationId: getUserAddresses
+      tags: [users]
+      summary: Get saved addresses
+      responses:
+        "200":
+          description: List of addresses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedAddress"
+    post:
+      operationId: createUserAddress
+      tags: [users]
+      summary: Save a new address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAddressBody"
+      responses:
+        "201":
+          description: Address saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedAddress"
+
+  /users/addresses/{id}:
+    delete:
+      operationId: deleteUserAddress
+      tags: [users]
+      summary: Delete saved address
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /shipments:
+    get:
+      operationId: getMyShipments
+      tags: [shipments]
+      summary: Get current user's shipments
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Shipment list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipmentListResponse"
+    post:
+      operationId: createShipment
+      tags: [shipments]
+      summary: Create a new shipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShipmentBody"
+      responses:
+        "201":
+          description: Shipment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /shipments/{id}:
+    get:
+      operationId: getShipment
+      tags: [shipments]
+      summary: Get shipment by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Shipment detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+    put:
+      operationId: updateShipment
+      tags: [shipments]
+      summary: Update shipment (admin/agent)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShipmentBody"
+      responses:
+        "200":
+          description: Updated shipment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /shipments/{id}/cancel:
+    post:
+      operationId: cancelShipment
+      tags: [shipments]
+      summary: Cancel a shipment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /shipments/{id}/images:
+    post:
+      operationId: uploadShipmentImages
+      tags: [shipments]
+      summary: Upload package images
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadImagesBody"
+      responses:
+        "200":
+          description: Images uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /tracking/{trackingNumber}:
+    get:
+      operationId: trackShipment
+      tags: [tracking]
+      summary: Track a shipment by tracking number (public)
+      parameters:
+        - name: trackingNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tracking info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingInfo"
+        "404":
+          description: Not found
+
+  /pricing/calculate:
+    post:
+      operationId: calculateShippingPrice
+      tags: [pricing]
+      summary: Calculate shipping cost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalculatePriceBody"
+      responses:
+        "200":
+          description: Price calculation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceCalculation"
+
+  /pricing/zones:
+    get:
+      operationId: getDeliveryZones
+      tags: [pricing]
+      summary: Get all delivery zones
+      responses:
+        "200":
+          description: List of zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeliveryZone"
+
+  /admin/shipments:
+    get:
+      operationId: adminGetShipments
+      tags: [admin]
+      summary: Admin - Get all shipments
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: agentId
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All shipments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipmentListResponse"
+    post:
+      operationId: adminCreateShipment
+      tags: [admin]
+      summary: Admin - Create shipment manually
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCreateShipmentBody"
+      responses:
+        "201":
+          description: Shipment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /admin/shipments/{id}:
+    put:
+      operationId: adminUpdateShipment
+      tags: [admin]
+      summary: Admin - Update shipment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateShipmentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+    delete:
+      operationId: adminDeleteShipment
+      tags: [admin]
+      summary: Admin - Delete shipment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/shipments/{id}/assign:
+    post:
+      operationId: adminAssignAgent
+      tags: [admin]
+      summary: Admin - Assign delivery agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignAgentBody"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /admin/dashboard:
+    get:
+      operationId: adminGetDashboard
+      tags: [admin]
+      summary: Admin - Get dashboard stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: Admin - Get all users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsersListResponse"
+
+  /admin/users/{id}/role:
+    put:
+      operationId: adminUpdateUserRole
+      tags: [admin]
+      summary: Admin - Update user role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRoleBody"
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /admin/pricing:
+    get:
+      operationId: adminGetPricing
+      tags: [admin]
+      summary: Admin - Get pricing config
+      responses:
+        "200":
+          description: Pricing config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingConfig"
+    put:
+      operationId: adminUpdatePricing
+      tags: [admin]
+      summary: Admin - Update pricing config
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePricingBody"
+      responses:
+        "200":
+          description: Updated pricing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingConfig"
+
+  /admin/zones:
+    get:
+      operationId: adminGetZones
+      tags: [admin]
+      summary: Admin - Get all delivery zones
+      responses:
+        "200":
+          description: Zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeliveryZone"
+    post:
+      operationId: adminCreateZone
+      tags: [admin]
+      summary: Admin - Create delivery zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateZoneBody"
+      responses:
+        "201":
+          description: Zone created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryZone"
+
+  /admin/zones/{id}:
+    put:
+      operationId: adminUpdateZone
+      tags: [admin]
+      summary: Admin - Update delivery zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateZoneBody"
+      responses:
+        "200":
+          description: Updated zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryZone"
+    delete:
+      operationId: adminDeleteZone
+      tags: [admin]
+      summary: Admin - Delete delivery zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/analytics/reports:
+    get:
+      operationId: adminGetReports
+      tags: [admin]
+      summary: Admin - Get analytics reports
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [today, week, month, year]
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsReport"
+
+  /agents/deliveries:
+    get:
+      operationId: agentGetDeliveries
+      tags: [agents]
+      summary: Agent - Get assigned deliveries
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Assigned deliveries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipmentListResponse"
+
+  /agents/deliveries/{id}/status:
+    put:
+      operationId: agentUpdateDeliveryStatus
+      tags: [agents]
+      summary: Agent - Update delivery status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentUpdateStatusBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /agents/deliveries/{id}/proof:
+    post:
+      operationId: agentUploadProof
+      tags: [agents]
+      summary: Agent - Upload delivery proof
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadProofBody"
+      responses:
+        "200":
+          description: Proof uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+
+  /payments/initiate:
+    post:
+      operationId: initiatePayment
+      tags: [payments]
+      summary: Initiate payment for a shipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiatePaymentBody"
+      responses:
+        "200":
+          description: Payment initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+
+  /payments/{shipmentId}/status:
+    get:
+      operationId: getPaymentStatus
+      tags: [payments]
+      summary: Get payment status for a shipment
+      parameters:
+        - name: shipmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentStatus"
+
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get user notifications
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    put:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +848,809 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ExchangeMobileAuthorizationCodeBody:
+      type: object
+      properties:
+        code:
+          type: string
+        code_verifier:
+          type: string
+        redirect_uri:
+          type: string
+        state:
+          type: string
+        nonce:
+          type: string
+      required: [code, code_verifier, redirect_uri, state]
+
+    ExchangeMobileAuthorizationCodeResponse:
+      type: object
+      properties:
+        token:
+          type: string
+      required: [token]
+
+    LogoutMobileSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required: [success]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    GetCurrentAuthUserResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/AuthUser"
+        isAuthenticated:
+          type: boolean
+      required: [isAuthenticated]
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        profileImageUrl:
+          type: string
+      required: [id]
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        replitId:
+          type: string
+        username:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [customer, staff, agent, admin]
+        profileImageUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, replitId, role]
+
+    UpdateUserProfileBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+
+    SavedAddress:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        postalCode:
+          type: string
+        isDefault:
+          type: boolean
+      required: [id, address, city]
+
+    CreateAddressBody:
+      type: object
+      properties:
+        label:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        postalCode:
+          type: string
+        isDefault:
+          type: boolean
+      required: [address, city]
+
+    Shipment:
+      type: object
+      properties:
+        id:
+          type: integer
+        trackingNumber:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, picked_up, in_transit, at_facility, out_for_delivery, delivered, cancelled, failed]
+        deliveryType:
+          type: string
+          enum: [standard, express, same_day]
+        senderName:
+          type: string
+        senderPhone:
+          type: string
+        senderAddress:
+          type: string
+        senderCity:
+          type: string
+        senderState:
+          type: string
+        senderCountry:
+          type: string
+        receiverName:
+          type: string
+        receiverPhone:
+          type: string
+        receiverAddress:
+          type: string
+        receiverCity:
+          type: string
+        receiverState:
+          type: string
+        receiverCountry:
+          type: string
+        packageDescription:
+          type: string
+        weightKg:
+          type: number
+        dimensionLength:
+          type: number
+        dimensionWidth:
+          type: number
+        dimensionHeight:
+          type: number
+        isFragile:
+          type: boolean
+        hasInsurance:
+          type: boolean
+        shippingCost:
+          type: number
+        paymentStatus:
+          type: string
+          enum: [pending, paid, failed, refunded]
+        paymentMethod:
+          type: string
+        estimatedDelivery:
+          type: string
+          format: date-time
+        imageUrls:
+          type: array
+          items:
+            type: string
+        proofImageUrl:
+          type: string
+        deliveryZoneId:
+          type: integer
+        agentId:
+          type: integer
+        agentName:
+          type: string
+        customerId:
+          type: integer
+        notes:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShipmentEvent"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, trackingNumber, status, deliveryType]
+
+    ShipmentEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+      required: [id, status, timestamp]
+
+    ShipmentListResponse:
+      type: object
+      properties:
+        shipments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shipment"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [shipments, total]
+
+    CreateShipmentBody:
+      type: object
+      properties:
+        senderName:
+          type: string
+        senderPhone:
+          type: string
+        senderAddress:
+          type: string
+        senderCity:
+          type: string
+        senderState:
+          type: string
+        senderCountry:
+          type: string
+        receiverName:
+          type: string
+        receiverPhone:
+          type: string
+        receiverAddress:
+          type: string
+        receiverCity:
+          type: string
+        receiverState:
+          type: string
+        receiverCountry:
+          type: string
+        packageDescription:
+          type: string
+        weightKg:
+          type: number
+        dimensionLength:
+          type: number
+        dimensionWidth:
+          type: number
+        dimensionHeight:
+          type: number
+        deliveryType:
+          type: string
+          enum: [standard, express, same_day]
+        deliveryZoneId:
+          type: integer
+        isFragile:
+          type: boolean
+        hasInsurance:
+          type: boolean
+        paymentMethod:
+          type: string
+        notes:
+          type: string
+      required: [senderName, senderAddress, senderCity, receiverName, receiverAddress, receiverCity, packageDescription, weightKg, deliveryType]
+
+    UpdateShipmentBody:
+      type: object
+      properties:
+        status:
+          type: string
+        notes:
+          type: string
+
+    AdminCreateShipmentBody:
+      type: object
+      properties:
+        senderName:
+          type: string
+        senderPhone:
+          type: string
+        senderAddress:
+          type: string
+        senderCity:
+          type: string
+        senderState:
+          type: string
+        senderCountry:
+          type: string
+        receiverName:
+          type: string
+        receiverPhone:
+          type: string
+        receiverAddress:
+          type: string
+        receiverCity:
+          type: string
+        receiverState:
+          type: string
+        receiverCountry:
+          type: string
+        packageDescription:
+          type: string
+        weightKg:
+          type: number
+        dimensionLength:
+          type: number
+        dimensionWidth:
+          type: number
+        dimensionHeight:
+          type: number
+        deliveryType:
+          type: string
+          enum: [standard, express, same_day]
+        deliveryZoneId:
+          type: integer
+        isFragile:
+          type: boolean
+        hasInsurance:
+          type: boolean
+        paymentMethod:
+          type: string
+        customerId:
+          type: integer
+        agentId:
+          type: integer
+        notes:
+          type: string
+      required: [senderName, senderAddress, senderCity, receiverName, receiverAddress, receiverCity, packageDescription, weightKg, deliveryType]
+
+    AdminUpdateShipmentBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, picked_up, in_transit, at_facility, out_for_delivery, delivered, cancelled, failed]
+        agentId:
+          type: integer
+        deliveryZoneId:
+          type: integer
+        estimatedDelivery:
+          type: string
+          format: date-time
+        notes:
+          type: string
+        paymentStatus:
+          type: string
+          enum: [pending, paid, failed, refunded]
+
+    AssignAgentBody:
+      type: object
+      properties:
+        agentId:
+          type: integer
+      required: [agentId]
+
+    AgentUpdateStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [picked_up, in_transit, at_facility, out_for_delivery, delivered, failed]
+        location:
+          type: string
+        notes:
+          type: string
+      required: [status]
+
+    UploadImagesBody:
+      type: object
+      properties:
+        imageUrls:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 5
+      required: [imageUrls]
+
+    UploadProofBody:
+      type: object
+      properties:
+        proofImageUrl:
+          type: string
+        signatureData:
+          type: string
+        notes:
+          type: string
+      required: [proofImageUrl]
+
+    TrackingInfo:
+      type: object
+      properties:
+        trackingNumber:
+          type: string
+        status:
+          type: string
+        deliveryType:
+          type: string
+        senderCity:
+          type: string
+        senderCountry:
+          type: string
+        receiverCity:
+          type: string
+        receiverCountry:
+          type: string
+        estimatedDelivery:
+          type: string
+          format: date-time
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShipmentEvent"
+        createdAt:
+          type: string
+          format: date-time
+      required: [trackingNumber, status, events]
+
+    CalculatePriceBody:
+      type: object
+      properties:
+        weightKg:
+          type: number
+        deliveryType:
+          type: string
+          enum: [standard, express, same_day]
+        deliveryZoneId:
+          type: integer
+        isFragile:
+          type: boolean
+        hasInsurance:
+          type: boolean
+        dimensionLength:
+          type: number
+        dimensionWidth:
+          type: number
+        dimensionHeight:
+          type: number
+      required: [weightKg, deliveryType]
+
+    PriceCalculation:
+      type: object
+      properties:
+        basePrice:
+          type: number
+        weightPrice:
+          type: number
+        zonePrice:
+          type: number
+        speedMultiplier:
+          type: number
+        fragilePrice:
+          type: number
+        insurancePrice:
+          type: number
+        totalPrice:
+          type: number
+        currency:
+          type: string
+        estimatedDays:
+          type: integer
+      required: [totalPrice, currency]
+
+    DeliveryZone:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        priceMultiplier:
+          type: number
+        basePrice:
+          type: number
+        isActive:
+          type: boolean
+        coverageAreas:
+          type: array
+          items:
+            type: string
+      required: [id, name, priceMultiplier, isActive]
+
+    CreateZoneBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        priceMultiplier:
+          type: number
+        basePrice:
+          type: number
+        isActive:
+          type: boolean
+        coverageAreas:
+          type: array
+          items:
+            type: string
+      required: [name, priceMultiplier]
+
+    UpdateZoneBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        priceMultiplier:
+          type: number
+        basePrice:
+          type: number
+        isActive:
+          type: boolean
+        coverageAreas:
+          type: array
+          items:
+            type: string
+
+    PricingConfig:
+      type: object
+      properties:
+        id:
+          type: integer
+        basePricePerKg:
+          type: number
+        standardMultiplier:
+          type: number
+        expressMultiplier:
+          type: number
+        sameDayMultiplier:
+          type: number
+        fragileFee:
+          type: number
+        insuranceFee:
+          type: number
+        currency:
+          type: string
+      required: [id, basePricePerKg, currency]
+
+    UpdatePricingBody:
+      type: object
+      properties:
+        basePricePerKg:
+          type: number
+        standardMultiplier:
+          type: number
+        expressMultiplier:
+          type: number
+        sameDayMultiplier:
+          type: number
+        fragilePrice:
+          type: number
+        insuranceFee:
+          type: number
+
+    DashboardStats:
+      type: object
+      properties:
+        totalShipments:
+          type: integer
+        activeShipments:
+          type: integer
+        deliveredShipments:
+          type: integer
+        failedShipments:
+          type: integer
+        pendingShipments:
+          type: integer
+        totalRevenue:
+          type: number
+        monthlyRevenue:
+          type: number
+        revenueByMonth:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenueData"
+        shipmentsByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        shipmentsByDeliveryType:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryTypeCount"
+        recentShipments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shipment"
+      required: [totalShipments, activeShipments, deliveredShipments, failedShipments, totalRevenue]
+
+    RevenueData:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+      required: [month, revenue]
+
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+      required: [status, count]
+
+    DeliveryTypeCount:
+      type: object
+      properties:
+        deliveryType:
+          type: string
+        count:
+          type: integer
+      required: [deliveryType, count]
+
+    UsersListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserProfile"
+        total:
+          type: integer
+      required: [users, total]
+
+    UpdateUserRoleBody:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [customer, staff, agent, admin]
+      required: [role]
+
+    AnalyticsReport:
+      type: object
+      properties:
+        period:
+          type: string
+        totalShipments:
+          type: integer
+        deliveredCount:
+          type: integer
+        failedCount:
+          type: integer
+        revenue:
+          type: number
+        deliveryRate:
+          type: number
+        popularRoutes:
+          type: array
+          items:
+            $ref: "#/components/schemas/PopularRoute"
+        dailyData:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyData"
+      required: [period, totalShipments, deliveredCount, revenue]
+
+    PopularRoute:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        count:
+          type: integer
+      required: [from, to, count]
+
+    DailyData:
+      type: object
+      properties:
+        date:
+          type: string
+        shipments:
+          type: integer
+        revenue:
+          type: number
+      required: [date, shipments, revenue]
+
+    InitiatePaymentBody:
+      type: object
+      properties:
+        shipmentId:
+          type: integer
+        method:
+          type: string
+          enum: [card, bank_transfer, wallet, pay_on_delivery]
+      required: [shipmentId, method]
+
+    PaymentResponse:
+      type: object
+      properties:
+        paymentId:
+          type: string
+        status:
+          type: string
+        redirectUrl:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+      required: [paymentId, status, amount, currency]
+
+    PaymentStatus:
+      type: object
+      properties:
+        shipmentId:
+          type: integer
+        paymentStatus:
+          type: string
+        amount:
+          type: number
+        method:
+          type: string
+        paidAt:
+          type: string
+          format: date-time
+      required: [shipmentId, paymentStatus]
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        isRead:
+          type: boolean
+        shipmentId:
+          type: integer
+        trackingNumber:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, type, title, message, isRead, createdAt]

@@ -1,0 +1,27 @@
+packages:
+  "framer-motion": "For page transitions, timeline animations, and interactive hover effects"
+  "recharts": "For admin dashboard analytics and revenue charts"
+  "date-fns": "For formatting estimated delivery dates and timestamps"
+  "@hookform/resolvers": "For form validation with Zod in booking and admin pages"
+  "react-hook-form": "For complex multi-step shipment booking forms"
+  "clsx": "Utility for constructing CSS class names"
+  "tailwind-merge": "Utility to merge Tailwind classes safely"
+
+images:
+  - path: "artifacts/courier-app/public/images/hero-bg.png"
+    description: "A high-end professional logistics and courier background, deep blue tones, sleek modern cargo ship and warehouse overlay with digital light trails, clean corporate style"
+    aspect_ratio: "16:9"
+  - path: "artifacts/courier-app/public/images/testimonial-1.png"
+    description: "Professional headshot of a smiling female e-commerce business owner in a modern bright office, photorealistic"
+    aspect_ratio: "1:1"
+  - path: "artifacts/courier-app/public/images/testimonial-2.png"
+    description: "Professional headshot of a male supply chain director looking confident, photorealistic"
+    aspect_ratio: "1:1"
+  - path: "artifacts/courier-app/public/images/app-logo.png"
+    description: "A minimal, modern geometric logo for a logistics company named CourierPro, combining a box and an arrow, professional navy blue and white, transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - Using @workspace/replit-auth-web for authentication. Do not use generated API clients for login/logout.
+  - Using @workspace/api-client-react for data fetching.
+  - Image uploads will be simulated by converting files to Data URLs to pass to the imageUrls array expected by the backend schema.

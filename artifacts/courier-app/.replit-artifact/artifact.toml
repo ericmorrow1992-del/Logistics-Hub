@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "CourierPro - Logistics Platform"
+version = "1.0.0"
+id = "artifacts/courier-app"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 19963
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/courier-app run dev"
+
+[services.env]
+PORT = "19963"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/courier-app", "run", "build"]
+publicDir = "artifacts/courier-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
